@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>OSY True/False Cards</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Smooth 3D flip without extra libs */
+    .flip-scene { perspective: 1000px; }
+    .flip-card { transform-style: preserve-3d; position: relative; transition: transform 450ms ease; }
+    .flip-front, .flip-back {
+      position: absolute; inset: 0; backface-visibility: hidden;
+    }
+    .flip-back { transform: rotateY(180deg); }
+    .is-flipped { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="min-h-screen w-full"
+      style="background:
+        radial-gradient(1200px 600px at 10% 10%, #FFE6F0 0%, transparent 60%),
+        radial-gradient(1200px 700px at 90% 20%, #E7F9FF 0%, transparent 60%),
+        radial-gradient(1000px 500px at 20% 90%, #FFF5DB 0%, transparent 60%)">
+
+  <div id="root"></div>
+
+  <!-- React + ReactDOM + Babel (for JSX in browser) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const palette = {
+      blue: "#54BCEB",
+      yellow: "#FFD24F",
+      pink: "#F386AE",
+      teal: "#83CFCA",
+      orange: "#F9A01B",
+      magenta: "#ED1D6B",
+      purple: "#522380",
+      black: "#000000",
+      white: "#ffffff",
+    };
+
+    const QUIZ_SETS = {
+      A: {
+        title: "Set A",
+        color: palette.pink,
+        emoji: "🎉",
+        questions: [
+          {
+            text: "I can use the Digital for Life Fund to start a digital inclusion project.",
+            answer: true,
+            explanation:
+              "True – The fund supports individuals and organisations to run digital inclusion, literacy, and safety projects in Singapore.",
+          },
+          {
+            text: "“Transact Online” is one of five must-have digital skills.",
+            answer: true,
+            explanation:
+              "True – Other skills include Communicate Online, Explore Information Online, Set Up & Use Smart Devices, and Be Safe, Smart & Kind Online.",
+          },
+          {
+            text: "It’s OK to use deepfakes to impersonate a friend if it’s just for fun.",
+            answer: false,
+            explanation:
+              "False – Impersonation is not OK. It can be seen as cyberbullying, even if meant as a joke.",
+          },
+        ],
+      },
+      B: {
+        title: "Set B",
+        color: palette.yellow,
+        emoji: "✨",
+        questions: [
+          {
+            text: "3 in 4 Singaporeans encounter harmful content online.",
+            answer: true,
+            explanation:
+              "True – In 2024, about 74% of people aged 15+ reported seeing harmful content online.",
+          },
+          {
+            text: "“Dodging Ads Online” is one of five must-have digital skills.",
+            answer: false,
+            explanation:
+              "False - The five skills are: Communicate Online, Transact Online, Explore Information Online, Set Up & Use Smart Devices, and Be Safe, Smart & Kind Online.",
+          },
+          {
+            text: "Resources on the Digital for Life website are only in English.",
+            answer: false,
+            explanation:
+              "False – Some resources are available in 4 languages: English, Chinese, Malay, and Tamil.",
+          },
+        ],
+      },
+      C: {
+        title: "Set C",
+        color: palette.teal,
+        emoji: "🧩",
+        questions: [
+          {
+            text: "The Digital for Life Festival 2025 will be held at VivoCity and Heartbeat@Bedok in Oct and Nov.",
+            answer: true,
+            explanation:
+              "True - It will be held on 25–26 Oct at VivoCity and 1–2 Nov at Heartbeat@Bedok.",
+          },
+          {
+            text: "I must pay to learn digital skills at SG Digital community hubs.",
+            answer: false,
+            explanation:
+              "False - Digital skills are taught for free at community hubs, libraries, and roving counters.",
+          },
+          {
+            text: "Cyberbullying is a common online harm among youth.",
+            answer: true,
+            explanation:
+              "True – Youth also worry about image-based sexual abuse and hateful comments.",
+          },
+        ],
+      },
+      D: {
+        title: "Set D",
+        color: palette.orange,
+        emoji: "🚀",
+        questions: [
+          {
+            text: "“Be Safe, Smart and Kind Online” is one of five must-have digital skills.",
+            answer: true,
+            explanation:
+              "True – Other skills include Communicate Online, Transact Online, Explore Information Online, and Set Up & Use Smart Devices.",
+          },
+          {
+            text: "I can learn about Generative AI on the Digital for Life website",
+            answer: true,
+            explanation:
+              "True – The website has articles, videos, and interactive resources on Gen AI.",
+          },
+          {
+            text: "The Digital for Life movement is only for seniors.",
+            answer: false,
+            explanation:
+              "False - It supports all age groups: youth, families, seniors, and the wider public.",
+          },
+        ],
+      },
+    };
+
+    const CorrectBadge = () => (
+      <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold bg-green-100 text-green-700">
+        ✅ Correct
+      </span>
+    );
+    const WrongBadge = () => (
+      <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold bg-red-100 text-red-700">
+        ❌ Wrong
+      </span>
+    );
+
+    const CardShell = ({ children, accent, className = "" }) => (
+      <div
+        className={`relative rounded-3xl p-1 shadow-xl ${className}`}
+        style={{ background: `linear-gradient(135deg, ${accent}, ${palette.purple})` }}
+      >
+        <div className="rounded-3xl bg-white p-6 h-full">{children}</div>
+      </div>
+    );
+
+    const HomeCard = ({ id, onPick }) => {
+      const set = QUIZ_SETS[id];
+      return (
+        <button
+          onClick={() => onPick(id)}
+          className="text-left transition-transform hover:-translate-y-1 active:scale-95"
+          aria-label={`Open ${set.title}`}
+        >
+          <CardShell accent={set.color}>
+            <div className="flex items-center gap-3">
+              <div className="text-3xl" aria-hidden>{set.emoji}</div>
+              <div>
+                <div className="text-sm uppercase tracking-wider text-gray-500">Question Set</div>
+                <div className="text-2xl font-extrabold" style={{ color: set.color }}>{set.title}</div>
+              </div>
+            </div>
+          </CardShell>
+        </button>
+      );
+    };
+
+    const ProgressDots = ({ total, index, color }) => (
+      <div className="flex items-center gap-2">
+        {Array.from({ length: total }).map((_, i) => (
+          <span
+            key={i}
+            className={`inline-block h-2 w-2 rounded-full ${i <= index ? "scale-110" : "opacity-50"}`}
+            style={{ backgroundColor: color }}
+          />
+        ))}
+      </div>
+    );
+
+    const QuizScreen = ({ setId, onBackHome }) => {
+      const quiz = QUIZ_SETS[setId];
+      const [index, setIndex] = useState(0);
+      const [score, setScore] = useState(0);
+      const [chosen, setChosen] = useState(null);
+      const [showExpl, setShowExpl] = useState(false);
+      const [finished, setFinished] = useState(false);
+
+      const current = quiz.questions[index];
+      const isCorrect = chosen === current?.answer;
+      const answered = chosen !== null;
+
+      const onPick = (val) => {
+        if (answered || finished) return;
+        setChosen(val);
+        setShowExpl(true);
+        if (val === current.answer) setScore((s) => s + 1);
+      };
+      const onNext = () => {
+        if (!answered) return;
+        if (index < quiz.questions.length - 1) {
+          setIndex((i) => i + 1);
+          setChosen(null);
+          setShowExpl(false);
+        } else {
+          setFinished(true);
+        }
+      };
+
+      return (
+        <div className="max-w-3xl mx-auto">
+          <div className="mb-4 flex items-center justify-between">
+            <button onClick={onBackHome} className="text-sm rounded-full bg-gray-100 px-3 py-1 hover:bg-gray-200">
+              ← Back
+            </button>
+            <div className="text-sm text-gray-500">{quiz.title}</div>
+          </div>
+
+          {!finished && (
+            <CardShell accent={quiz.color}>
+              <div className="grid gap-4">
+                <div className="flex items-center justify-between">
+                  <ProgressDots total={quiz.questions.length} index={index} color={quiz.color} />
+                  <div className="text-sm font-semibold" style={{ color: quiz.color }}>
+                    Q{index + 1} / {quiz.questions.length}
+                  </div>
+                </div>
+
+                {/* Flip container */}
+                <div className="flip-scene">
+                  <div
+                    className={`flip-card ${showExpl ? "is-flipped" : ""} relative min-h-[260px] md:min-h-[190px] px-3 md:px-5`}
+                  >
+                    {/* FRONT */}
+                    <div className="flip-front absolute inset-0 flex flex-col justify-center">
+                      <h2 className="text-xl md:text-2xl font-bold leading-snug mb-4" style={{ color: palette.purple }}>
+                        {current.text}
+                      </h2>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                        <button
+                          onClick={() => onPick(true)}
+                          disabled={answered}
+                          className="w-full rounded-2xl px-5 py-4 text-lg font-bold shadow-sm transition-all focus:outline-none focus:ring-4 disabled:opacity-60 disabled:cursor-not-allowed border-2"
+                          style={{
+                            background: chosen === true ? quiz.color : "#fff",
+                            color: chosen === true ? "#fff" : palette.purple,
+                            borderColor: quiz.color,
+                          }}
+                        >
+                          True
+                        </button>
+                        <button
+                          onClick={() => onPick(false)}
+                          disabled={answered}
+                          className="w-full rounded-2xl px-5 py-4 text-lg font-bold shadow-sm transition-all focus:outline-none focus:ring-4 disabled:opacity-60 disabled:cursor-not-allowed border-2"
+                          style={{
+                            background: chosen === false ? quiz.color : "#fff",
+                            color: chosen === false ? "#fff" : palette.purple,
+                            borderColor: quiz.color,
+                          }}
+                        >
+                          False
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* BACK */}
+                    <div className="flip-back absolute inset-0 p-4">
+                      <div
+                        className="rounded-2xl p-4 border h-full grid grid-rows-[1fr_auto] gap-3 overflow-hidden"
+                        style={{ borderColor: quiz.color + "33", background: quiz.color + "12" }}
+                      >
+                        <div className="min-h-0">
+                          <div className="flex items-center gap-2 mb-2">
+                            {isCorrect ? <CorrectBadge /> : <WrongBadge />}
+                            {current.requiresVerification && (
+                              <span className="ml-auto text-xs rounded-full px-2 py-1 bg-amber-100 text-amber-700">Verify info</span>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-700 leading-relaxed break-words">{current.explanation}</p>
+                        </div>
+                        <div className="text-right">
+                          <button
+                            onClick={onNext}
+                            className="rounded-xl px-4 py-2 text-sm font-semibold shadow"
+                            style={{ background: quiz.color, color: "#fff" }}
+                          >
+                            {index === quiz.questions.length - 1 ? "Finish" : "Next"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </CardShell>
+          )}
+
+          {/* End screen */}
+          {finished && (
+            <CardShell accent={quiz.color} className="mt-4">
+              <div className="text-center grid gap-3">
+                <div className="text-3xl" aria-hidden>{quiz.emoji}</div>
+                <h3 className="text-xl md:text-2xl font-extrabold" style={{ color: palette.purple }}>
+                  You scored {score} / {quiz.questions.length}
+                </h3>
+                <p className="text-gray-600 text-sm">
+                  {score === 3
+                    ? "🎊 Incredible job! You're an online safety superstar!"
+                    : score === 2
+                    ? "👏 Nice! You know your online stuff — keep going!"
+                    : score === 1
+                    ? "👍 Good try — a little practice goes a long way!"
+                    : "🌱 Great start — explore the resources and try again!"}
+                </p>
+                <div className="flex items-center justify-center gap-3 mt-2">
+                  <button
+                    onClick={() => {
+                      setIndex(0);
+                      setScore(0);
+                      setChosen(null);
+                      setShowExpl(false);
+                      setFinished(false);
+                    }}
+                    className="rounded-xl px-4 py-2 text-sm font-semibold border"
+                    style={{ borderColor: quiz.color }}
+                  >
+                    Replay Set
+                  </button>
+                  <button
+                    onClick={onBackHome}
+                    className="rounded-xl px-4 py-2 text-sm font-semibold"
+                    style={{ background: quiz.color, color: "#fff" }}
+                  >
+                    Pick Another Set
+                  </button>
+                </div>
+              </div>
+            </CardShell>
+          )}
+        </div>
+      );
+    };
+
+    const App = () => {
+      const [activeSet, setActiveSet] = useState(null);
+
+      return (
+        <div className="max-w-6xl mx-auto px-5 py-8 md:py-12">
+          <header className="text-center mb-8 md:mb-12">
+            <div
+              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
+              style={{ background: palette.white, color: palette.purple, boxShadow: "0 2px 0 rgba(0,0,0,0.06)" }}
+            >
+              <span>OSY Quiz</span>
+              <span className="opacity-50">•</span>
+              <span>True/False Cards</span>
+            </div>
+            <h1 className="mt-3 text-3xl md:text-5xl font-extrabold leading-tight" style={{ color: palette.purple }}>
+              True or False Quiz 🎯
+            </h1>
+            <p className="mt-2 text-gray-600 max-w-2xl mx-auto">Pick a card, flip, and test yourself ✨</p>
+          </header>
+
+          {!activeSet ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {Object.keys(QUIZ_SETS).map((id) => (
+                <HomeCard key={id} id={id} onPick={setActiveSet} />
+              ))}
+            </div>
+          ) : (
+            <QuizScreen setId={activeSet} onBackHome={() => setActiveSet(null)} />
+          )}
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
